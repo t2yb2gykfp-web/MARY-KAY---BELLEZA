@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tienda Mary Kay - Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#faf7f6; --card:#ffffff; --accent:#d73b6c; --muted:#6b6b6b; --glass: rgba(255,255,255,0.6);
+    font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#fff 0%,#f6f0f5 100%);color:#111;}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;background:var(--card);box-shadow:0 2px 10px rgba(20,20,20,0.03);position:sticky;top:0;z-index:5;}
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:48px;height:48px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#ff7aa6);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+  h1{font-size:18px;margin:0}
+  .search{flex:1;margin:0 18px}
+  input[type="search"]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #eee;background:var(--glass);outline:none}
+  .cart-btn{background:var(--accent);color:white;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;display:flex;gap:8px;align-items:center}
+  .container{max-width:1100px;margin:28px auto;padding:0 18px}
+  .layout{display:grid;grid-template-columns:1fr 320px;gap:22px}
+  .catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+  .card{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(20,20,20,0.04);display:flex;flex-direction:column;gap:8px}
+  .thumb{height:160px;border-radius:8px;background-size:cover;background-position:center}
+  .title{font-weight:600}
+  .price{color:var(--accent);font-weight:700}
+  .small{font-size:13px;color:var(--muted)}
+  .add{margin-top:auto;padding:9px;border-radius:10px;border:none;background:#111;color:white;cursor:pointer}
+  aside{position:relative}
+  .cart{background:linear-gradient(180deg,#fff,#fff);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(20,20,20,0.04)}
+  .cart h3{margin:0 0 8px 0}
+  .cart-list{display:flex;flex-direction:column;gap:10px;max-height:380px;overflow:auto;padding-right:6px}
+  .cart-item{display:flex;gap:8px;align-items:center}
+  .cart-item img{width:56px;height:56px;border-radius:8px;object-fit:cover}
+  .qty{display:flex;gap:6px;align-items:center}
+  .btn-qty{width:28px;height:28px;border-radius:6px;border:1px solid #eee;background:white;cursor:pointer}
+  .checkout{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+  .total{display:flex;justify-content:space-between;font-weight:700;font-size:18px;padding-top:6px}
+  footer{margin:28px auto 60px;padding:12px;text-align:center;color:var(--muted)}
+  /* modal */
+  .modal-back{position:fixed;inset:0;background:rgba(0,0,0,0.35);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+  .modal{width:100%;max-width:620px;background:var(--card);border-radius:12px;padding:18px;box-shadow:0 20px 60px rgba(10,10,10,0.2)}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  label{font-size:13px;color:var(--muted)}
+  input[type="text"],input[type="email"],input[type="tel"],select{padding:10px;border-radius:8px;border:1px solid #eee;width:100%;outline:none}
+  .pay-btn{background:var(--accent);color:white;padding:12px;border-radius:10px;border:none;cursor:pointer;width:100%}
+  .note{font-size:13px;color:var(--muted);margin-top:6px}
+  .empty{padding:18px;border-radius:10px;background:linear-gradient(180deg,#fff,#fff);text-align:center;color:var(--muted)}
+  @media (max-width:920px){
+    .layout{grid-template-columns:1fr}
+    aside{order:2}
+    header{flex-wrap:wrap;gap:8px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">MK</div>
+    <div>
+      <h1>Tienda Mary Kay (Demo)</h1>
+      <div class="small">Cosmética — Catálogo y carrito de ejemplo</div>
+    </div>
+  </div>
+
+  <div class="search">
+    <input id="search" type="search" placeholder="Buscar producto (ej. base, labial, serum)"/>
+  </div>
+
+  <button id="openCart" class="cart-btn">🛒 <span id="cartCount">0</span> <span style="opacity:.9;margin-left:8px">Carrito</span></button>
+</header>
+
+<main class="container">
+  <div class="layout">
+    <section>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <h2 style="margin:0">Catálogo</h2>
+        <div class="small" id="catalogCount">0 productos</div>
+      </div>
+
+      <div id="catalog" class="catalog" aria-live="polite"></div>
+    </section>
+
+    <aside>
+      <div class="cart" aria-live="polite">
+        <h3>Resumen del carrito</h3>
+        <div id="cartList" class="cart-list"></div>
+        <div id="emptyCart" class="empty" style="display:none">Tu carrito está vacío — agrega productos del catálogo.</div>
+        <div class="checkout">
+          <div class="total"><span>Total</span><span id="totalAmount">$0.00</span></div>
+          <button id="checkoutBtn" class="pay-btn" style="background:#111">Ir a pagar</button>
+          <button id="clearBtn" style="padding:10px;border-radius:8px;border:1px solid #eee;background:white;cursor:pointer">Vaciar carrito</button>
+        </div>
+        <div style="margin-top:8px" class="small">Pago simulado — no uses datos reales. Integración con Stripe: instrucciones debajo.</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div id="modal" class="modal-back" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="modal" role="document">
+    <h3>Pago</h3>
+    <p class="small">Rellena los datos para simular el pago.</p>
+
+    <form id="paymentForm" autocomplete="off">
+      <div class="row" style="margin-bottom:8px">
+        <div style="flex:1">
+          <label>Nombre completo</label>
+          <input id="name" type="text" required />
+        </div>
+        <div style="width:160px">
+          <label>Teléfono</label>
+          <input id="phone" type="tel" />
+        </div>
+      </div>
+
+      <div style="margin-bottom:8px">
+        <label>Email</label>
+        <input id="email" type="email" required />
+      </div>
+
+      <div style="margin-bottom:8px">
+        <label>Método de pago</label>
+        <select id="method">
+          <option value="card">Tarjeta (simulado)</option>
+          <option value="oxxo">Pago en OXXO (simulado)</option>
+          <option value="bank">Transferencia</option>
+        </select>
+      </div>
+
+      <div id="cardFields" style="margin-bottom:8px">
+        <label>Número de tarjeta (simulado)</label>
+        <input id="cardNumber" type="text" placeholder="4242 4242 4242 4242" />
+        <div class="row" style="margin-top:8px">
+          <div style="flex:1">
+            <label>MM/AA</label>
+            <input id="exp" type="text" placeholder="12/34" />
+          </div>
+          <div style="width:100px">
+            <label>CVC</label>
+            <input id="cvc" type="text" placeholder="123" />
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button type="submit" class="pay-btn">Pagar ahora</button>
+        <button id="closeModal" type="button" style="padding:10px;border-radius:8px;border:1px solid #eee;background:white;cursor:pointer">Cerrar</button>
+      </div>
+      <p class="note">TOTAL: <strong id="modalTotal">$0.00</strong></p>
+    </form>
+  </div>
+</div>
+
+<footer>
+  Demo educativo — no es un sitio oficial de Mary Kay. Reemplaza imágenes, precios y descripciones por contenido real y configura un proveedor de pagos para producción.
+</footer>
+
+<script>
+/* ---------- Datos - Catalogo de ejemplo ---------- */
+const PRODUCTS = [
+  { id: 'mk001', title: 'Base Líquida MK', price: 450.00, desc: 'Cobertura natural, acabado mate.', img: 'https://images.unsplash.com/photo-1542831371-d531d36971e6?auto=format&fit=crop&w=800&q=60' },
+  { id: 'mk002', title: 'Labial Líquido', price: 230.00, desc: 'Color duradero de alta pigmentación.', img: 'https://images.unsplash.com/photo-1600180758898-2a0aa1b3b6f9?auto=format&fit=crop&w=800&q=60' },
+  { id: 'mk003', title: 'Serum Reafirmante', price: 680.00, desc: 'Aporta luminosidad y firmeza.', img: 'https://images.unsplash.com/photo-1580910051079-9ce0b1b7f8c7?auto=format&fit=crop&w=800&q=60' },
+  { id: 'mk004', title: 'Polvo Compacto', price: 290.00, desc: 'Fija el maquillaje con acabado suave.', img: 'https://images.unsplash.com/photo-1610491997567-1a2f03b2f8e8?auto=format&fit=crop&w=800&q=60' },
+  { id: 'mk005', title: 'Delineador Precision', price: 180.00, desc: 'Punta fina, larga duración.', img: 'https://images.unsplash.com/photo-1599189939320-5b6819d95912?auto=format&fit=crop&w=800&q=60' },
+  { id: 'mk006', title: 'Crema Hidratante', price: 520.00, desc: 'Hidratación 24h, para todo tipo de piel.', img: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=60' }
+];
+
+/* ---------- Estado del carrito (persistido en localStorage) ---------- */
+const CART_KEY = 'mk_demo_cart_v1';
+
+let cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+
+/* ---------- Renderizado catálogo ---------- */
+const catalogEl = document.getElementById('catalog');
+const catalogCount = document.getElementById('catalogCount');
+const searchInput = document.getElementById('search');
+
+function formatMoney(n){ return '$' + n.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,'); }
+
+function renderCatalog(list){
+  catalogEl.innerHTML = '';
+  list.forEach(p => {
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="thumb" style="background-image:url('${p.img}')" role="img" aria-label="${p.title}"></div>
+      <div class="title">${p.title}</div>
+      <div class="small">${p.desc}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px">
+        <div class="price">${formatMoney(p.price)}</div>
+        <button class="add" data-id="${p.id}">Agregar</button>
+      </div>
+    `;
+    catalogEl.appendChild(card);
+  });
+  catalogCount.textContent = list.length + (list.length === 1 ? ' producto' : ' productos');
+}
+
+/* ---------- Carrito UI ---------- */
+const cartListEl = document.getElementById('cartList');
+const totalAmountEl = document.getElementById('totalAmount');
+const cartCountEl = document.getElementById('cartCount');
+const emptyCartEl = document.getElementById('emptyCart');
+
+function saveCart(){
+  localStorage.setItem(CART_KEY, JSON.stringify(cart));
+}
+
+function cartTotal(){
+  return cart.reduce((s, it) => s + it.qty * it.price, 0);
+}
+
+function renderCart(){
+  cartListEl.innerHTML = '';
+  if(cart.length === 0){
+    emptyCartEl.style.display = 'block';
+  } else {
+    emptyCartEl.style.display = 'none';
+  }
+
+  cart.forEach(it => {
+    const row = document.createElement('div');
+    row.className = 'cart-item';
+    row.innerHTML = `
+      <img src="${it.img}" alt="${it.title}" />
+      <div style="flex:1">
+        <div style="font-weight:600">${it.title}</div>
+        <div class="small">${formatMoney(it.price)} × ${it.qty} = <strong>${formatMoney(it.price * it.qty)}</strong></div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+        <div class="qty">
+          <button class="btn-qty" data-op="minus" data-id="${it.id}">−</button>
+          <div style="min-width:26px;text-align:center">${it.qty}</div>
+          <button class="btn-qty" data-op="plus" data-id="${it.id}">+</button>
+        </div>
+        <button class="small" style="background:transparent;border:none;color:#c33;cursor:pointer" data-op="remove" data-id="${it.id}">Eliminar</button>
+      </div>
+    `;
+    cartListEl.appendChild(row);
+  });
+
+  totalAmountEl.textContent = formatMoney(cartTotal());
+  cartCountEl.textContent = cart.reduce((s,i)=>s+i.qty,0);
+}
+
+/* ---------- Acciones del catálogo ---------- */
+catalogEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('.add');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const product = PRODUCTS.find(p => p.id === id);
+  addToCart(product,1);
+});
+
+/* ---------- Manipulación carrito ---------- */
+function addToCart(product, qty=1){
+  const found = cart.find(i=>i.id===product.id);
+  if(found) found.qty += qty;
+  else cart.push({...product, qty});
+  saveCart(); renderCart();
+}
+
+cartListEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  const op = btn.dataset.op;
+  const id = btn.dataset.id;
+  if(op === 'minus'){
+    const it = cart.find(c=>c.id===id);
+    if(it){ it.qty = Math.max(1,it.qty-1); saveCart(); renderCart(); }
+  } else if(op === 'plus'){
+    const it = cart.find(c=>c.id===id);
+    if(it){ it.qty += 1; saveCart(); renderCart(); }
+  } else if(op === 'remove'){
+    cart = cart.filter(c=>c.id!==id); saveCart(); renderCart();
+  }
+});
+
+/* ---------- Buscador ---------- */
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim().toLowerCase();
+  const filtered = PRODUCTS.filter(p => (p.title + ' ' + p.desc).toLowerCase().includes(q));
+  renderCatalog(filtered);
+});
+
+/* ---------- Botones UI ---------- */
+document.getElementById('openCart').addEventListener('click', () => {
+  // desplazar al panel derecho para móviles o simplemente enfocar
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  if(confirm('¿Vaciar carrito?')){ cart = []; saveCart(); renderCart(); }
+});
+
+document.getElementById('checkoutBtn').addEventListener('click', () => {
+  if(cart.length === 0){ alert('Agrega productos antes de pagar.'); return; }
+  openModal();
+});
+
+/* ---------- Modal / Pago simulado ---------- */
+const modal = document.getElementById('modal');
+const paymentForm = document.getElementById('paymentForm');
+const modalTotal = document.getElementById('modalTotal');
+const methodSel = document.getElementById('method');
+const cardFields = document.getElementById('cardFields');
+
+function openModal(){
+  modal.style.display = 'flex';
+  modal.setAttribute('aria-hidden','false');
+  modalTotal.textContent = formatMoney(cartTotal());
+  document.getElementById('name').focus();
+}
+
+function closeModal(){
+  modal.style.display = 'none';
+  modal.setAttribute('aria-hidden','true');
+}
+
+document.getElementById('closeModal').addEventListener('click', closeModal);
+modal.addEventListener('click', (e)=>{ if(e.target === modal) closeModal(); });
+
+methodSel.addEventListener('change', () => {
+  cardFields.style.display = methodSel.value === 'card' ? 'block' : 'none';
+});
+
+paymentForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  // Validaciones simples
+  const name = document.getElementById('name').value.trim();
+  const email = document.getElementById('email').value.trim();
+  if(!name || !email){ alert('Completa nombre y email.'); return; }
+  // Simulación del pago
+  simulatePayment().then(resp => {
+    if(resp.success){
+      alert('Pago simulado exitoso. ¡Gracias por tu compra!\n' + 'Resumen:\n' + resp.summary);
+      // reset carrito
+      cart = []; saveCart(); renderCart(); closeModal();
+    } else {
+      alert('Error en el pago simulado: ' + resp.message);
+    }
+  });
+});
+
+function simulatePayment(){
+  return new Promise(resolve => {
+    // simula tiempo de procesamiento
+    const summary = cart.map(i => `${i.title} x${i.qty} = ${formatMoney(i.price*i.qty)}`).join('\\n');
+    setTimeout(()=> resolve({ success:true, summary, id: 'SIM-' + Date.now() }), 900);
+  });
+}
+
+/* ---------- Inicialización ---------- */
+renderCatalog(PRODUCTS);
+renderCart();
+
+/* ---------- Accesibilidad: cerrar modal con ESC ---------- */
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') closeModal();
+});
+
+/* ---------- NOTAS (in-app) ---------- */
+// Puedes reemplazar las imágenes por tus propias rutas, actualizar precios y descripciones.
+// Para producción, no uses este flujo de pago simulado.
+/* FIN del script */
+</script>
+</body>
+</html>
